@@ -1,0 +1,477 @@
+# paper-skill
+
+> 🎓 A multi-platform AI coding assistant skill — prompt library for the full academic paper workflow.
+
+Covers every stage from literature reading to journal submission, with prompts optimized for **SCI / IEEE / Nature / IJCAI / TRO** submissions.
+
+Inspired by and extended from [nature-skills](https://github.com/Yuan1z0825/nature-skills).
+
+---
+
+## Supported Platforms
+
+### 国际平台
+
+| Platform | Version | Install Method | Skill Path |
+|----------|---------|----------------|------------|
+| **Claude Code** | Latest | [claude.ai/code](https://claude.ai/code) | `~/.claude/skills/paper-skill/` |
+| **OpenAI Codex CLI** | v0.139.0+ (Jun 2026) | `npm install -g @openai/codex` | `~/.codex/skills/paper-skill/` |
+| **OpenClaw** | v2026.6.6+ | `npm install -g openclaw@latest` | `~/.openclaw/skills/paper-skill/` |
+
+### 国产平台
+
+| 平台 | 厂商 | 安装命令 | Skill 路径 |
+|------|------|---------|-----------|
+| **Qwen Code** | 阿里 / 通义 | `npm install -g @qwen-code/qwen-code` | `~/.qwen/skills/paper-skill/` |
+| **Kimi Code CLI** | 月之暗面 | `npm install -g @moonshot-ai/kimi-code` | `~/.kimi/skills/paper-skill/` |
+| **Deep Code** | DeepSeek | `npm install -g deep-code` | `~/.deepseek/skills/paper-skill/` |
+| **Baidu Comate** | 百度 | `npm install -g @baidu/comate-cli` | `~/.comate/skills/paper-skill/` |
+| **通义灵码 / Qoder CN** | 阿里云 | `npm install -g @alicloud/qoder` | `~/.lingma/skills/paper-skill/` |
+
+---
+
+## What's Inside
+
+| Category | Highlights |
+|----------|-----------|
+| 📐 论文类型与叙事结构 | 识别论文类型（discovery/methods/resource/review），确定叙事弧 |
+| 📖 文献阅读与分析 | 精读、综述撰写、领域现状、论证链提取 |
+| ✍️ 论文写作与生成 | 从材料生成全文、引言/相关工作、证据-主张检查 |
+| 🔧 论文润色与修改 | TRO/Nature风格润色、LaTeX排版修复、公式符号规范、段落失败模式诊断 |
+| 🎯 论文审稿与投稿 | IJCAI/TRO/TII/Nature 审稿人视角（含3-reviewer+综合预审） |
+| 💬 审稿意见逐点回复 | triage分类、point-by-point回复信起草、修改位置映射、QA检查 |
+| 🌐 论文翻译 | 中译英全文/部分章节、准确性校对（标蓝标红） |
+| 📚 参考文献管理 | 编号排序、引用匹配、文献真实性核实 |
+| 💻 代码相关 | 报错修复、定向代码修改 |
+| 🎨 绘图与可视化 | 图表合同、nano banana 方法图/实验图、图表质量审计 |
+| 📊 PPT制作与答辩 | 论文类型驱动PPT、演讲稿生成、Slide质量检查 |
+| 🔤 中英文对照阅读 | 全文并排Markdown阅读（图表就近定位）、术语对照表 |
+| 📋 数据可用性声明 | FAIR合规声明起草、FAIR元数据审计、repository选择建议 |
+| 🔍 学术文献检索 | 多源搜索策略、MeSH检索、引用核查、相关文献发现 |
+| 🗂️ 文件与桌面管理 | 桌面归类整理、合同分析、试卷解答生成 |
+| 🧹 去AI化写作 | 18类AI模式检测、全文扫描、摘要去AI化、投稿前快速自查 |
+| 📋 IMRAD与报告规范 | CONSORT 2025 / PRISMA 2020 / STROBE / ARRIVE 2.0 逐条合规检查 |
+
+---
+
+## Installation
+
+### 快速安装（所有平台通用）
+
+所有平台使用相同的 `SKILL.md` 文件格式，只需克隆到对应目录：
+
+```bash
+# 选择你的平台，运行对应命令：
+
+# Claude Code
+git clone https://github.com/cLin-c/paper-skill ~/.claude/skills/paper-skill
+
+# Qwen Code（通义）
+git clone https://github.com/cLin-c/paper-skill ~/.qwen/skills/paper-skill
+
+# Kimi Code CLI（月之暗面）
+git clone https://github.com/cLin-c/paper-skill ~/.kimi/skills/paper-skill
+
+# Deep Code（DeepSeek）
+git clone https://github.com/cLin-c/paper-skill ~/.deepseek/skills/paper-skill
+
+# Baidu Comate（文心快码）
+git clone https://github.com/cLin-c/paper-skill ~/.comate/skills/paper-skill
+
+# 通义灵码 / Qoder CN
+git clone https://github.com/cLin-c/paper-skill ~/.lingma/skills/paper-skill
+
+# OpenAI Codex CLI
+git clone https://github.com/cLin-c/paper-skill ~/.codex/skills/paper-skill
+
+# OpenClaw
+git clone https://github.com/cLin-c/paper-skill ~/.openclaw/skills/paper-skill
+```
+
+> **Windows（PowerShell）**：将 `~` 替换为 `$env:USERPROFILE`，例如：
+> ```powershell
+> git clone https://github.com/cLin-c/paper-skill "$env:USERPROFILE\.qwen\skills\paper-skill"
+> ```
+
+---
+
+### Claude Code
+
+> Requires: [Claude Code](https://claude.ai/code) (latest)
+> Platform: macOS · Linux · Windows
+
+```bash
+# macOS / Linux
+git clone https://github.com/cLin-c/paper-skill ~/.claude/skills/paper-skill
+
+# Windows (PowerShell)
+git clone https://github.com/cLin-c/paper-skill "$env:USERPROFILE\.claude\skills\paper-skill"
+```
+
+**Manual:** Download `SKILL.md` and place it at `~/.claude/skills/paper-skill/SKILL.md`
+
+**Invoke:**
+```
+/paper-skill
+```
+
+---
+
+### OpenAI Codex CLI
+
+> Requires: Node.js 18+ · Codex CLI v0.139.0+ (June 2026)
+> Platform: macOS · Linux · Windows (PowerShell / WSL2)
+
+**Step 1 — Install Codex CLI:**
+```bash
+npm install -g @openai/codex
+codex --version   # should show 0.139.0 or later
+codex auth        # authenticate with your OpenAI API key
+```
+
+**Step 2 — Install paper-skill:**
+```bash
+# macOS / Linux
+git clone https://github.com/cLin-c/paper-skill ~/.codex/skills/paper-skill
+
+# Windows (PowerShell)
+git clone https://github.com/cLin-c/paper-skill "$env:USERPROFILE\.codex\skills\paper-skill"
+```
+
+**Manual:** Download `SKILL.md` and place it at `~/.codex/skills/paper-skill/SKILL.md`
+
+**Invoke (inside Codex CLI):**
+```
+/skills              # list all available skills
+$paper-skill         # invoke directly in prompt
+```
+
+> **Windows note:** Native PowerShell with npm (Node.js 22+) is recommended. Use WSL2 for a full Linux environment.
+
+---
+
+### OpenClaw
+
+> Requires: Node.js 24 (recommended) or Node.js 22.19+ · OpenClaw v2026.6.6+
+> Platform: macOS · Linux · Windows · Any OS (runs as a daemon gateway)
+
+**Step 1 — Install OpenClaw:**
+```bash
+npm install -g openclaw@latest
+openclaw onboard --install-daemon   # set up the local gateway
+```
+
+**Step 2 — Install paper-skill:**
+```bash
+# macOS / Linux
+git clone https://github.com/cLin-c/paper-skill ~/.openclaw/skills/paper-skill
+
+# Windows (PowerShell)
+git clone https://github.com/cLin-c/paper-skill "$env:USERPROFILE\.openclaw\skills\paper-skill"
+```
+
+**Manual:** Download `SKILL.md` and place it at `~/.openclaw/skills/paper-skill/SKILL.md`
+
+**Invoke (via chat app or CLI):**
+```
+/paper-skill
+```
+
+> **Skill priority:** OpenClaw loads skills from `~/.openclaw/skills/` (managed), `~/.agents/skills/` (personal), and workspace-level `skills/` directories — in ascending priority.
+
+---
+
+### 国产平台安装
+
+#### Qwen Code（阿里 / 通义）
+
+> 需要：Node.js 18+ · 阿里云 Model Studio API Key
+> 平台：macOS · Linux · Windows
+
+```bash
+npm install -g @qwen-code/qwen-code
+qwen-code auth          # 使用阿里云 API Key 认证
+
+# 安装 paper-skill
+git clone https://github.com/cLin-c/paper-skill ~/.qwen/skills/paper-skill
+```
+
+**调用：**
+```
+/paper-skill
+```
+
+---
+
+#### Kimi Code CLI（月之暗面）
+
+> 需要：Node.js 18+（2026年6月已迁移至 Node.js）· Moonshot API Key
+> 平台：macOS · Linux · Windows
+
+```bash
+npm install -g @moonshot-ai/kimi-code
+kimi-code auth          # 使用 Moonshot API Key 认证
+
+# 安装 paper-skill
+git clone https://github.com/cLin-c/paper-skill ~/.kimi/skills/paper-skill
+```
+
+**调用（斜杠命令）：**
+```
+/skill:paper-skill
+```
+
+---
+
+#### Deep Code（DeepSeek）
+
+> 需要：Node.js 18+ · DeepSeek API Key
+> 平台：macOS · Linux · Windows
+
+```bash
+npm install -g deep-code
+deep-code auth          # 使用 DeepSeek API Key 认证
+
+# 安装 paper-skill
+git clone https://github.com/cLin-c/paper-skill ~/.deepseek/skills/paper-skill
+```
+
+**调用：**
+```
+/paper-skill
+```
+
+> Deep Code 与 Claude Code、DeepSeek-TUI 共享 SKILL.md 格式，已有其他平台的技能文件可直接复用。
+
+---
+
+#### Baidu Comate（文心快码）
+
+> 需要：Node.js 18+ · 百度云 API Key
+> 平台：macOS · Linux · Windows
+
+```bash
+npm install -g @baidu/comate-cli
+comate auth             # 使用百度云 API Key 认证
+
+# 安装 paper-skill
+git clone https://github.com/cLin-c/paper-skill ~/.comate/skills/paper-skill
+```
+
+**调用：**
+```
+/paper-skill
+```
+
+> Comate 内置 `/find-skills` 命令，可从技能中心自动搜索并安装匹配技能。
+
+---
+
+#### 通义灵码 / Qoder CN（阿里云）
+
+> 注：通义灵码于 2026年5月20日 正式更名为 **Qoder CN**
+> 需要：Node.js 18+ · 阿里云 API Key
+> 平台：macOS · Linux · Windows
+
+```bash
+npm install -g @alicloud/qoder
+qoder auth              # 使用阿里云 API Key 认证
+
+# 安装 paper-skill
+git clone https://github.com/cLin-c/paper-skill ~/.lingma/skills/paper-skill
+```
+
+**调用：**
+```
+/paper-skill
+```
+
+---
+
+## Platform Comparison
+
+| Feature | Claude Code | Qwen Code | Kimi Code | Deep Code | Comate | Lingma/Qoder | Codex CLI | OpenClaw |
+|---------|------------|-----------|-----------|-----------|--------|--------------|-----------|----------|
+| Skill format | `SKILL.md` | `SKILL.md` | `SKILL.md` | `SKILL.md` | `SKILL.md` | `SKILL.md` | `SKILL.md` | `SKILL.md` |
+| Skill path | `~/.claude/` | `~/.qwen/` | `~/.kimi/` | `~/.deepseek/` | `~/.comate/` | `~/.lingma/` | `~/.codex/` | `~/.openclaw/` |
+| Invoke | `/paper-skill` | `/paper-skill` | `/skill:paper-skill` | `/paper-skill` | `/paper-skill` | `/paper-skill` | `$paper-skill` | `/paper-skill` |
+| 国产平台 | ❌ | ✅ 阿里 | ✅ 月之暗面 | ✅ DeepSeek | ✅ 百度 | ✅ 阿里云 | ❌ | ❌ |
+| Node.js | No | 18+ | 18+ | 18+ | 18+ | 18+ | 18+ | 24 rec |
+| Windows | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Linux | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| macOS | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+
+---
+
+## Usage
+
+Once installed, the skill is auto-discovered when you ask about:
+- Writing / polishing / reviewing a paper
+- SCI / IEEE / Nature / IJCAI / TRO submissions
+- Translating a paper, replying to reviewers
+- Creating figures or defense PPT
+- Data availability statements, literature search
+
+---
+
+## Prompt Examples
+
+### 📐 Identify Paper Type First
+```
+在正式写作前，请告诉我：
+1. 这篇论文解决的核心科学问题是什么？
+2. 现有方法/知识存在哪些局限？
+3. 我们的核心创新点是什么（一句话）？
+4. 最关键的实验证据是什么？
+5. 投稿目标期刊是什么？
+
+根据以上信息，确定论文类型（discovery/methods/resource/review），制定写作叙事弧。
+```
+
+### 🔧 LaTeX 排版修复
+```
+我的LaTeX论文存在排版问题：[页面稀疏/图表不填满/Float too large/标题孤立]
+你是Nature主编，帮我诊断并修复：
+1. 描述具体问题
+2. 给出修改哪一行/哪个位置
+3. 给出可以直接替换的latex代码
+4. 解释为什么这样修改
+修改前和修改后的对比都要给出来，生成完整word修订报告
+```
+
+### 💬 Reviewer Reply (point-by-point)
+```
+你是顶刊论文作者，请帮我起草逐点回复信。
+要求：
+1. 对每条审稿意见（R1.1, R2.1等）逐一回复
+2. 格式：审稿人原文 → 作者回复 → 论文对应修改位置
+3. 语气：尊重但坚定，措辞学术化
+4. 不编造实验；需要作者补充信息的标注[作者需提供：XXX]
+5. 生成完整word，包含所有回复和修改位置映射
+```
+
+### 🎯 3-Reviewer Pre-submission Review
+```
+你是Nature审稿人，对这篇论文给出预审稿评估，返回：
+Reviewer 1 / 2 / 3（仅侧重点不同，不编造审稿人身份）
+Cross-review synthesis（共识优点、共识风险、最重要待解决问题）
+只基于提供的论文内容，不编造图表细节或引用
+```
+
+### 🔤 Bilingual Paper Reading
+```
+请帮我阅读这篇论文，生成完整的中英文并排Markdown阅读文档：
+- 每个章节：英文原文 + 中文翻译并排
+- 所有图表和表格在对应文字位置就近呈现
+- 建立术语表（科学术语保留英文，括注中文）
+- 不要降级为摘要，我需要完整内容
+来源：[PDF路径 / DOI / arXiv链接]
+```
+
+### 📋 Data Availability Statement
+```
+请帮我起草这篇论文的数据可用性声明（Data Availability Statement）。
+我的数据情况：
+- 新生成的数据：[数据类型和存放位置]
+- 重复使用的公开数据：[数据库名称和accession number]
+- 代码/脚本：[GitHub链接或计划]
+- 是否有受限数据：[是/否]
+要求：符合FAIR原则，不编造DOI，未确定的标注[AUTHOR_INPUT_NEEDED]
+```
+
+### 🎨 Figure Contract Before Drawing
+```
+在绘制图表前，先回答：
+1. 这个图表要证明的核心结论是什么（一句话）？
+2. 数据如何支持这个结论？
+3. 最适合的图表类型？Hero panel是哪一个？
+4. 投稿期刊和导出格式（PNG@300dpi/PDF/TIFF）？
+5. 调色板约束（最多3-4种颜色，黑白可读）？
+确认以上信息后再开始绘图。
+```
+
+---
+
+## Why paper-skill vs Similar Tools
+
+Several public skill libraries exist for academic writing. Here's how paper-skill is positioned:
+
+| | paper-skill | [nature-skills](https://github.com/Yuan1z0825/nature-skills) | [academic-research-skills](https://github.com/Imbad0202/academic-research-skills) | [paper-writer-skill](https://github.com/kgraph57/paper-writer-skill) | [claude-scholar](https://github.com/Galaxy-Dawn/claude-scholar) |
+|--|--|--|--|--|--|
+| **Chinese-friendly prompts** | ✅ bilingual | ❌ English only | ❌ English only | ❌ English only | ❌ English only |
+| **Multi-platform** | ✅ 8 platforms (含5个国产) | ✅ Claude only | ✅ Claude only | ✅ Claude only | ✅ Claude / Codex / Kimi / OpenCode |
+| **国产平台支持** | ✅ Qwen / Kimi / DeepSeek / Comate / Lingma | ❌ | ❌ | ❌ | ✅ Kimi |
+| **Scope** | 17+ scenarios | 2 focused skills | 5-stage pipeline | de-AI writing | research + coding |
+| **Nature depth** | moderate | deepest | moderate | — | moderate |
+| **Reviewer reply** | ✅ full workflow | ✅ | ✅ | ❌ | ❌ |
+| **IMRAD / reporting guidelines** | ✅ CONSORT/PRISMA/STROBE/ARRIVE | ❌ | ❌ | ✅ CONSORT / PRISMA | ❌ |
+| **De-AI writing** | ✅ 18 patterns + full scan | ❌ | partial | ✅ 18 patterns | ❌ |
+| **PPT / defense** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **FAIR data statement** | ✅ | ✅ | ❌ | ❌ | ❌ |
+
+**paper-skill's differentiators:**
+
+- **中文用户首选** — 提示词中英双语，直接用中文与 AI 对话，无需翻译
+- **最宽覆盖** — 从读文献到答辩 PPT，15+ 场景一个技能全搞定，无需切换多个工具
+- **8平台开箱即用** — 同一份 `SKILL.md` 在 Claude Code / Qwen Code / Kimi Code / Deep Code / Comate / 通义灵码 / Codex CLI / OpenClaw 上均可直接安装，**5个国产平台全覆盖**
+- **审稿回复完整流程** — triage 分类 → 逐点起草 → 映射修改位置 → QA 检查，业界最完整
+- **PPT 与答辩支持** — 唯一覆盖论文转演讲稿和答辩 Slide 质量检查的技能
+- **去AI化写作** — 18类 AI 写作模式逐条检测，含全文扫描、摘要专项、投稿前30秒自查清单
+- **IMRAD + 4大报告规范** — CONSORT 2025 / PRISMA 2020 / STROBE / ARRIVE 2.0 逐条合规检查，生成检查报告
+
+**何时选其他工具：**
+
+- 需要最严格的 Nature 图表输出 → [nature-skills](https://github.com/Yuan1z0825/nature-skills)
+- 论文有医学报告规范需求 (CONSORT/PRISMA) → [paper-writer-skill](https://github.com/kgraph57/paper-writer-skill)
+- 需要同时支持 Kimi / OpenCode → [claude-scholar](https://github.com/Galaxy-Dawn/claude-scholar)
+
+---
+
+## Key Differences from Basic Prompts
+
+Compared to generic prompts, paper-skill adds:
+
+| Feature | Description |
+|---------|-------------|
+| **Paper type framework** | Classifies as discovery/methods/resource/review before writing |
+| **Narrative arc** | Each type has an optimized argument structure |
+| **3-reviewer format** | Pre-submission review returns 3 reports + cross-review synthesis |
+| **Reviewer reply workflow** | Triage → draft → map to manuscript → QA checklist |
+| **Figure contract** | Define scientific logic before coding any plot |
+| **LaTeX layout fixes** | Specific diagnostics for float issues, sparse pages, orphan headings |
+| **FAIR data statements** | Repository recommendations + FAIR audit checklist |
+| **Bilingual reading** | Figure-aware, not summary-only, source-anchored |
+| **Literature search strategy** | Multi-source routing, MeSH support, citation verification |
+
+---
+
+## Tips
+
+- **先识别论文类型**：discovery/methods/review 对应不同的叙事结构，搞清楚再写
+- **审稿回复不要编造**：声称了修改就要有具体位置，用`[作者需提供：XXX]`占位
+- **绘图前做图表合同**：先定"这图证明什么"，再动手画
+- **LaTeX修订要精确**：加"精确告诉我修改哪一行，修改前后对比"
+- **翻译后必须校对**：中译英后做"修改前标蓝，修改后标红"对比
+- **指定输出路径**：每个提示词记得加"生成word在桌面上"或具体路径
+
+---
+
+## File Structure
+
+```
+paper-skill/
+├── SKILL.md      # Skill definition (works on Claude Code, Codex CLI, OpenClaw)
+└── README.md     # This file
+```
+
+---
+
+## Credits
+
+Prompts inspired by and extended from [nature-skills](https://github.com/Yuan1z0825/nature-skills) — a comprehensive Nature-style academic writing skill suite.
+
+---
+
+## License
+
+MIT

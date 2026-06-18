@@ -1,0 +1,7 @@
+interface:
+  display_name: "Ark Video"
+  short_description: "Generate Seedance videos through Volcengine Ark Agent Plan"
+  default_prompt: "Use $ark-video-generation to generate a video with Volcengine Ark Agent Plan from a text prompt, optionally with a reference image URL."
+
+policy:
+  allow_implicit_invocation: true

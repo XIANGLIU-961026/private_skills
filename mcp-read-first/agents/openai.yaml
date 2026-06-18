@@ -1,0 +1,7 @@
+interface:
+  display_name: "MCP优先读取"
+  short_description: "默认优先使用MCP Read读取文件并仅在必要时回退原始shell读取"
+  default_prompt: "Use $mcp-read-first to inspect local files with MCP Read first and fall back to shell only when necessary."
+
+policy:
+  allow_implicit_invocation: true

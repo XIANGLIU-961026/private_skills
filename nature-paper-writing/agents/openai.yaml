@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nature Paper Writing"
+  short_description: "Draft and polish Nature-style research manuscripts."
+  default_prompt: "Use $nature-paper-writing to turn my results into a Nature-style manuscript outline."

@@ -1,0 +1,3 @@
+display_name: Ark Image Generation
+short_description: Generate images with Volcengine Ark Seedream.
+default_prompt: "Generate an image with Ark Seedream from this prompt: "

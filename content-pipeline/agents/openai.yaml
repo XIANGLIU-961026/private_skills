@@ -1,0 +1,4 @@
+interface:
+  display_name: "Content Pipeline"
+  short_description: "从选题写作配图到公众号和小红书草稿发布的总控流程"
+  default_prompt: "Use $content-pipeline to turn a topic into WeChat and Xiaohongshu draft-ready assets."

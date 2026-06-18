@@ -1,0 +1,7 @@
+interface:
+  display_name: "中文文档"
+  short_description: "默认以简体中文编写技术文档并仅保留必要英文术语原文"
+  default_prompt: "Use $zh-doc-writing to write or revise the document in Simplified Chinese while preserving only necessary English technical terms and literal identifiers."
+
+policy:
+  allow_implicit_invocation: true
