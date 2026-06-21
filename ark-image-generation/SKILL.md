@@ -10,8 +10,7 @@ Use this skill to generate images with Volcengine Ark Seedream through the bundl
 ## Workflow
 
 1. Confirm the user wants text-to-image. If they ask for video, use `ark-video-generation` instead.
-2. Check credentials. Prefer `ARK_API_KEY`; fall back to `AGENT_API_KEY` for users who already use the Ark Agent Plan video skill.
-   If neither environment variable is set, the helper also checks `~/.codex/apis.json` for common fields such as `key`, `seedream-model`, and `seedream-url`.
+2. Check credentials. By default, prefer `~/.codex/apis.json` when it contains Ark credentials or Seedream settings. Use `ARK_API_KEY` or `AGENT_API_KEY` as fallback, or pass `--api-key-env` when you want to force a specific environment variable.
 3. Run `scripts/ark_image.py` with the prompt, model, size, and output directory.
 4. Save generated images immediately when URLs are returned, because result URLs can expire.
 5. When a request fails, inspect the JSON error before changing model, endpoint, or prompt.
@@ -52,7 +51,7 @@ python scripts/ark_image.py generate --prompt "..." --extra-json '{"watermark":f
 
 - Keep the default base URL at `https://ark.cn-beijing.volces.com/api/v3` unless the user explicitly asks for another endpoint.
 - Use `doubao-seedream-3-0-t2i-250415` as the default model, but prefer the user's deployed Seedream endpoint id when they provide one.
-- Prefer `seedream-model` and `seedream-url` from `~/.codex/apis.json` when that config exists and explicit CLI values were not provided.
+- Prefer `seedream-model`, `seedream-url`, and Ark API keys from `~/.codex/apis.json` when that config exists and explicit CLI values were not provided.
 - Never print API keys. The helper masks the authorization header in dry-run output.
 - Download URL outputs immediately into `--out-dir`.
 - If the API schema changes, first try `--extra-json` or `--endpoint` before editing the helper.
@@ -62,3 +61,8 @@ python scripts/ark_image.py generate --prompt "..." --extra-json '{"watermark":f
 
 - `scripts/ark_image.py`: Build requests, submit Ark Seedream image generation, parse common response shapes, and download outputs.
 - `references/api-notes.md`: Endpoint assumptions, credential names, model notes, and troubleshooting.
+
+- When generating a batch of social-media covers or diagrams, do not reuse one visual style across every article by default.
+- Explicitly vary style instructions across the batch, such as editorial, blueprint, studio-pop, newsroom, mint-grid, or slate-pro directions.
+- If the surrounding content workflow defines a fixed style rotation policy, follow that policy instead of letting every prompt collapse to the same look.
+

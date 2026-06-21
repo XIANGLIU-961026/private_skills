@@ -48,7 +48,7 @@ def build_payload(folder: Path):
     if not lines:
         raise SystemExit("empty article body")
 
-    title = lines[0].strip()
+    title = lines[0].strip().lstrip("\\ufeff")
     images = find_images(folder / "images")
     cover = None
     for name, path in images.items():
@@ -131,3 +131,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

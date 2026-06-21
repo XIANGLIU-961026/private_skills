@@ -136,6 +136,14 @@ def resolve_api_key(api_key_env):
 
 
 def resolve_api_key_with_config(api_key_env, config):
+    if config is not None and api_key_env is None:
+        key = find_config_value(
+            config,
+            names=["key", "api_key", "ark_api_key", "agent_api_key", "token"],
+            contains=["api_key", "ark_key", "agent_key", "token"],
+        )
+        if key:
+            return "config", key
     try:
         return resolve_api_key(api_key_env)
     except SystemExit:
