@@ -5,142 +5,80 @@ description: Use when planning, drafting, repurposing, or archiving Xiaohongshu,
 
 # Social Media Workspace Operator
 
-## 作用边界
+## Scope
 
-这个 skill 只负责两件事：
-1. 战略梳理与内容规划
-2. 生成并落盘本地内容资产
+This skill only does two things:
 
-它不负责：
-- 打开浏览器
-- 填平台编辑器
-- 上传图片到平台
-- 保存平台草稿
-- 点击发布
+1. Strategy and content planning
+2. Generate local deliverables inside the workspace
 
-所有进入平台后台的动作，统一交给独立的 `social-push`。目前 `social-push` 只负责微信公众号草稿箱，小红书不再由 `social-push` 处理。
+It does not open platform editors, upload assets to live editors, save drafts on platforms, or publish. Those actions belong to `social-push` for WeChat only.
 
-## 适用场景
+## Required output
 
-- 规划公众号 / 小红书 / 抖音选题
-- 写一篇公众号或一条小红书
-- 把一篇内容改成多平台版本
-- 补导语、分节、CTA、配图方案
-- 把内容整理到本地工作区目录
+For each article or post, save to the workspace:
 
-## 核心原则
+- `发布稿.md`
+- `草稿箱正文.txt`
+- `配图方案.md`
+- `metadata.json`
+- `images/`
 
-1. 先看品牌定位，再写内容。
-2. 先确定主 CTA，再写结尾承接。
-3. 一篇内容默认只保留一个主 CTA。
-4. 所有成品默认保存到本地 workspace：
-   - 正文：`markdown`
-   - 草稿辅助文本：`草稿箱正文.txt`
-   - 图片：`images/`
-   - 配图方案：`配图方案.md`
-   - 发布说明：`发布稿.md`
-5. 小红书优先做成图文成品，不优先做长正文。
-6. 能放进图里的信息，尽量不要堆回小红书正文。
+## WeChat rules
 
-## 写作前必须确认
+- The article title explains the topic clearly.
+- The cover does not repeat the full title.
+- Always derive one click reason first, then compress it into a short cover hook.
+- Default cover hook length: `4-10` Chinese characters.
+- Default cover goal: eye-catching, simple, exaggerated, curiosity-driven.
+- Forbidden cover pattern: beige information card plus full title text.
+- Each batch must rotate multiple visual styles. Do not let all covers collapse into one template.
 
-每次写作或改写前，至少确认：
-- 目标人群
-- 内容支柱
-- 当前阶段目标
-- 一个主 CTA
+### WeChat in-article image rules
 
-如果这四项不清楚，不直接硬写。
+- Do not default to pure text cards.
+- Prefer scene-like visuals, contrast, symbols, paths, role split, or error-vs-correct framing.
+- Keep only a small amount of short text on the image.
+- Let the article body carry the full explanation.
 
-## 平台默认规则
+## Xiaohongshu rules
 
-### 公众号
-- 标题要让读者看懂“写给谁、解决什么、为什么值得看”
-- 导语要完成：
-  - 点出现实问题
-  - 解释为什么值得讲
-  - 告诉读者本文能得到什么
-- 正文默认要有：
-  - 主节标题
-  - 提示型小标题
-  - 文中理解型配图
-  - 明确结尾承接
-- 方法型文章除封面外, 默认至少准备 5 到 8 张文中图
-- 封面不算正文图
-- 结尾默认优先使用关注留存型承接，不再默认用回复关键词领资料
+- Xiaohongshu stays local in this skill. Do not publish from here.
+- Prefer image-led deliverables over long plain text.
+- Put as much key information as possible into the image set.
+- Provide title candidates, opening hook, short body text, card copy, tags, and image plan.
 
-### 小红书
-- 小红书只在本地生成规范成品，不在这里触发发布
-- 默认优先图文笔记，不优先长文模式
-- 输出时必须同时给：
-  - 3 个标题候选
-  - 1 个首屏钩子
-  - 1 份短正文
-  - 1 份图文页脚本 / 卡片文案
-  - 1 个主 CTA
-  - 标签与话题建议
-  - 配图方案
-- 图文页要承载核心信息：
-  - 步骤
-  - 清单
-  - 对比
-  - 误区
-  - 结论
-- 小红书默认不要把公众号长文压缩后直接当正文
-- 正文只负责：
-  - 拉住读者
-  - 交代场景
-  - 补一层结论
-  - 给一个主动作
+## CTA rule
 
-## 必读文件
+Default CTA for this workspace:
 
-- `references/工作区读取顺序.md`
-- `references/内容决策前置流程.md`
-- `references/任务类型矩阵.md`
-- `references/输出格式合同.md`
-- `references/产物落盘与回写规则.md`
-- `references/平台路由规则.md`
-- `references/发布与暂存规则.md`
-- `references/公众号写作规则.md`
-- `references/公众号组件模板.md`
-- `references/小红书写作规则.md`
-- `references/抖音脚本规则.md`
+`关注我，后续日常推送与直播带你手把手开发自己的工作流与智能体。`
 
-## 输出要求
+Do not default to reply-keyword lead magnets such as “回复关键词领取资料”.
 
-除非用户明确只要最终稿，否则默认同时输出：
-1. 内容决策卡
-2. 平台成稿
-3. 本地落盘文件
+## Required workspace references
 
-## 合格标准
+Read these before major generation work:
 
-如果输出合格，应满足：
-- 看得出符合账号定位
-- 看得出平台差异
-- 有清晰主 CTA
-- 有自然承接动作
-- 本地文件结构完整
-- 小红书成品明显以图文为主
-- 没有隐式进入发布流程
+- `02_内容系统/钩子与标题.md`
+- `12_平台执行框架/配图与排版规则.md`
+- `12_平台执行框架/公众号执行规则.md`
 
-## 本次固化补充
+## Quality bar
 
-- 当前账号的默认主 CTA 不再使用“回复关键词领资料 / SOP / 清单”。
-- 公众号与小红书内容默认优先使用关注留存型承接：
-  - `关注我，后续日常推送与直播带你手把手开发自己的工作流与智能体。`
-- 批量生成内容时，视觉风格必须轮换，不能让封面和配图全部长成同一套模板。
-- 风格轮换至少覆盖这些变化维度：
-  - 底色
-  - 强调色
-  - 装饰形状
-  - 品牌标签词
-  - 信息块结构
-- 同一批内容至少轮换 4 种以上固定视觉风格，不能所有文章都使用米色信息卡风格。
-- 视觉风格要写入本地产物：
-  - `发布稿.md`
-  - `配图方案.md`
-  - `metadata.json`
-- 如果生成器支持主题参数，默认按批次自动轮换；不允许全部回退到单一默认主题。
-- 小红书和公众号都要执行风格轮换，但两个平台不能简单复用同一张视觉模板。
+The output is not done unless:
+
+- title and cover clearly do different jobs
+- cover has a real click reason
+- in-article images help the article think, not just decorate it
+- the batch shows visible style rotation
+- all files are saved locally with complete structure
+
+## Ark image fallback rule
+
+- If `~/.codex/apis.json` points to `.../api/plan/v3`, treat it as an Agent Plan image route first.
+- A successful plan-task probe plus a failed Seedream direct call means:
+  - the key is real
+  - but the current plan image model id is still missing or wrong
+- In that case, do not block the whole batch.
+- Finish the local article package with strong local-rendered covers and keep the missing plan image model as a separate follow-up item.

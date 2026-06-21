@@ -5,94 +5,72 @@ disable-model-invocation: false
 allowed-tools: Bash(agent-browser:*), Bash(jq:*), Bash(osascript:*), Read
 ---
 
-用户输入: $ARGUMENTS
-
 # Social Push
 
-这个 skill 现在只负责一件事:
-把已经在本地准备好的微信公众号内容, 严格转换后推到公众号草稿箱。
+## Scope
 
-它不负责:
-- 选题
-- 战略判断
-- 内容创作
-- 配图策划
-- 小红书内容生成
-- 小红书发布或暂存
+This skill only handles WeChat Official Account draft staging from local workspace files.
 
-以上工作先由 `social-media-workspace-operator` 或其他写作 skill 在本地完成。
+It does not:
 
-## 硬边界
+- choose topics
+- write new content from scratch
+- generate Xiaohongshu content
+- publish live
 
-1. 只读取本地文件, 不现场重写内容。
-2. 先做“本地成品读取与公众号转换”, 再做浏览器操作。
-3. 最终动作只能是保存草稿, 禁止自动点击发表。
-4. 不得把原始 markdown 语法直接留进公众号编辑器。
-5. 不再负责小红书, 也不再打开或操作小红书发布页。
+## Input priority
 
-## 必读顺序
+When a folder is provided, read in this order:
 
-1. `references/本地成品读取与转换总则.md`
-2. `references/平台执行回退规则.md`
-3. `references/微信公众号Markdown转草稿规则.md`
-4. `references/微信公众号文章.md`
-5. `references/公众号排版组件映射.md`
-
-## 默认输入源
-
-如果用户给的是发布目录, 按下面优先级读取:
 1. `草稿箱正文.txt`
 2. `发布稿.md`
 3. `images/`
 4. `配图方案.md`
+5. `metadata.json`
 
-## 总流程
+## Hard rules
 
-1. 确认目标是微信公众号草稿箱。
-2. 读取本地标题、正文、配图与封面。
-3. 运行本地转换脚本, 先得到结构化 blocks。
-4. 按公众号规则检查段落、标题、图片和封面。
-5. 连接浏览器并进入公众号编辑页。
-6. 将标题写入标题区, 将正文逐块写入正文区。
-7. 单独完成封面选择与确认。
-8. 保存为草稿。
-9. 回报用户草稿已更新, 等待用户自行发布。
+- Never paste raw Markdown into the editor.
+- Convert local content into structured editor blocks first.
+- Keep major headings and prompt-style subheadings visible inside the WeChat editor.
+- Merge broken one-line fragments into natural paragraphs before insertion.
+- Body images must be inserted in article order.
+- Use the dedicated local cover image first: `01_公众号封面.png` or `cover_path`.
+- Never lazily use the first body image as the cover.
+- Only save to drafts. Do not click publish.
 
-## 公众号硬要求
+## WeChat cover workflow
 
-- 不能整篇直接粘贴。
-- 标题必须写入可见标题编辑区 `.title-editor__input .ProseMirror`。
-- 正文必须写入正文 `ProseMirror`。
-- 正文不能重复标题。
-- 主节标题必须独立成段。
-- 提示型小标题必须独立成段。
-- 主节标题默认使用可持久化的行内样式模板: `strong + span(font-size 22px, 深色)`
-- 提示型小标题默认使用可持久化的行内样式模板: `strong + span(font-size 16px, 橙色)`
-- 连续短句必须在转换阶段合并为自然段, 不能一行一句就直接各成一段。
-- 文中图必须按正文顺序真实插入。
-- 封面必须单独完成选择流程, 不能只停在弹层。
-- 只保存草稿, 不发表。
+The cover flow is fixed:
 
-## 自我修复
+1. select cover image
+2. next step
+3. edit cover
+4. confirm
+5. save draft
 
-如果当前 workflow 失效:
-1. 看截图
-2. 看真实 DOM
-3. 验证新路径
-4. 修正对应 `references/*.md`
-5. 再继续执行
+For existing drafts that need visual refresh:
 
-## 本次固化补充
+1. reopen the draft
+2. replace the cover with the new local cover
+3. verify preview changed
+4. save draft again
 
-- 标题写入前先去掉 BOM 等不可见字符。
-- 正文图片先按正文顺序反向上传, 再按 blocks 顺序重排进公众号正文。
-- 封面不能偷懒用正文首图兜底, 必须优先使用本地 `cover_path` / `01_公众号封面*`。
-- 封面流程固定为: 选择图片 -> 下一步 -> 编辑封面 -> 确认 -> 保存为草稿。
-- CTA 默认不再用“回复关键词领资料 / SOP / 清单”, 当前账号默认改为关注留存型承接。
-- 推荐 CTA: 关注我，后续日常推送与直播带你手把手开发自己的工作流与智能体。
-- `已保存 / 手动保存` 提示不再作为唯一成功信号, 公众号后台这一步经常不稳定。
-- 当前草稿验证优先看:
-  1. 标题已正确写入
-  2. 正文 blocks 已完成渲染
-  3. 封面预览真实挂上
-  4. 封面流程已走到 `save-draft`
+## Success conditions
+
+Do not treat “已保存 / 手动保存” text as the only success signal.
+
+The draft update is considered successful only when all of these are true:
+
+1. title is visibly written
+2. body blocks are visibly inserted
+3. cover preview shows the intended cover
+4. the flow reached the save-draft step
+
+## CTA rule
+
+Default CTA for this workspace:
+
+`关注我，后续日常推送与直播带你手把手开发自己的工作流与智能体。`
+
+Do not rewrite this back into reply-keyword lead magnets unless the user explicitly asks.
