@@ -17,6 +17,7 @@ DEFAULT_BASE_URL = "https://ark.cn-beijing.volces.com/api/v3"
 DEFAULT_ENDPOINT = "/images/generations"
 DEFAULT_MODEL = "doubao-seedream-3-0-t2i-250415"
 DEFAULT_SIZE = "1024x1024"
+PLAN_DEFAULT_SIZE = "2K"
 DEFAULT_CONFIG = str(Path.home() / ".codex" / "apis.json")
 DEFAULT_POLL_INTERVAL = 3.0
 DEFAULT_POLL_TIMEOUT = 300.0
@@ -61,8 +62,9 @@ def build_parser():
     generate = subparsers.add_parser("generate", help="Create an image generation request.")
     generate.add_argument("--prompt", required=True, help="Text prompt for image generation.")
     generate.add_argument("--model", default=DEFAULT_MODEL, help="Direct image model or deployed endpoint id.")
-    generate.add_argument("--plan-model", help="Agent Plan-compatible image model id.")
+    generate.add_argument("--plan-model", help="Deprecated alias for --model when using an Agent Plan base URL.")
     generate.add_argument("--size", default=DEFAULT_SIZE, help="Image size, for example 1024x1024.")
+    generate.add_argument("--output-format", help="Optional provider output format such as png.")
     generate.add_argument(
         "--response-format",
         default="url",
@@ -206,6 +208,8 @@ def build_direct_body(args):
         "size": args.size,
         "response_format": args.response_format,
     }
+    if args.output_format:
+        body["output_format"] = args.output_format
     if args.seed is not None:
         body["seed"] = args.seed
     if args.guidance_scale is not None:
@@ -304,72 +308,22 @@ def save_outputs(payload, out_dir, prefix, timeout):
 def detect_plan_model(args, config):
     if args.plan_model:
         return args.plan_model
+    if args.model:
+        return args.model
     return find_config_value(
         config,
-        names=["ark_plan_image_model", "plan_image_model", "agent_plan_image_model"],
+        names=["ark_plan_image_model", "plan_image_model", "agent_plan_image_model", "seedream-model", "seedream_model", "model"],
         contains=["seedream", "image_model"],
     )
 
 
-def size_to_ratio(size):
-    try:
-        width_text, height_text = size.lower().split("x", 1)
-        width = int(width_text)
-        height = int(height_text)
-    except Exception:
-        return None
-    if width <= 0 or height <= 0:
-        return None
-    from math import gcd
-
-    factor = gcd(width, height)
-    return f"{width // factor}:{height // factor}"
-
-
-def build_plan_body(args, plan_model):
-    body = {
-        "model": plan_model,
-        "content": [
-            {
-                "type": "text",
-                "text": args.prompt,
-            }
-        ],
-    }
-    if args.seed is not None:
-        body["seed"] = args.seed
-    if args.watermark is not None:
-        body["watermark"] = args.watermark == "true"
-    ratio = size_to_ratio(args.size)
-    if ratio:
-        body["ratio"] = ratio
-    body.update(parse_extra_json(args.extra_json))
-    return body
-
-
-def poll_plan_task(base_url, api_key, task_id, timeout, interval):
-    url = build_url(base_url, f"/contents/generations/tasks/{task_id}")
-    deadline = time.time() + timeout
-    while True:
-        result = request_json("GET", url, api_key, None, timeout=min(30.0, timeout))
-        if not result["ok"]:
-            return result
-        payload = result["payload"]
-        status = str(payload.get("status", "")).lower()
-        if status in {"succeeded", "failed", "cancelled"}:
-            return result
-        if time.time() >= deadline:
-            return {
-                "ok": False,
-                "status": 408,
-                "payload": {
-                    "error": {
-                        "code": "PollTimeout",
-                        "message": f"Timed out waiting for Agent Plan task {task_id}",
-                    }
-                },
-            }
-        time.sleep(interval)
+def normalize_plan_size(size):
+    if not size:
+        return PLAN_DEFAULT_SIZE
+    normalized = size.strip()
+    if normalized.lower() == "1024x1024":
+        return PLAN_DEFAULT_SIZE
+    return normalized
 
 
 def run_probe(args):
@@ -451,13 +405,15 @@ def handle_generate(args):
                     "status": 400,
                     "error": {
                         "code": "MissingPlanImageModel",
-                        "message": "Detected an Agent Plan key from ARK_url, but no confirmed plan image model id was provided. Add --plan-model or set ARK_PLAN_IMAGE_MODEL in ~/.codex/apis.json.",
+                        "message": "Detected an Agent Plan base URL, but no image model id was provided. Pass --model or set a Seedream model in ~/.codex/apis.json.",
                     },
                 }
             )
             return 1
-        body = build_plan_body(args, plan_model)
-        url = build_url(args.base_url, "/contents/generations/tasks")
+        args.model = plan_model
+        args.size = normalize_plan_size(args.size)
+        url = build_url(args.base_url, args.endpoint)
+        body = build_direct_body(args)
 
         if args.dry_run:
             print_json(
@@ -475,48 +431,24 @@ def handle_generate(args):
             )
             return 0
 
-        create_result = request_json("POST", url, api_key, body, args.timeout)
-        if not create_result["ok"]:
-            print_json({"ok": False, "status": create_result["status"], "error": create_result["payload"]})
+        result = request_json("POST", url, api_key, body, args.timeout)
+        if not result["ok"]:
+            print_json({"ok": False, "status": result["status"], "error": result["payload"]})
             return 1
 
-        payload = create_result["payload"]
-        task_id = payload.get("id")
-        if not task_id:
-            print_json({"ok": False, "status": 502, "error": {"code": "MissingTaskId", "message": "Agent Plan create response did not include a task id."}})
-            return 1
-
-        final_result = poll_plan_task(args.base_url, api_key, task_id, args.poll_timeout, args.poll_interval)
-        if not final_result["ok"]:
-            print_json({"ok": False, "status": final_result["status"], "error": final_result["payload"], "task_id": task_id})
-            return 1
-
-        final_payload = final_result["payload"]
-        if str(final_payload.get("status", "")).lower() != "succeeded":
-            print_json({"ok": False, "status": 409, "error": final_payload.get("error"), "task_id": task_id, "response": final_payload})
-            return 1
-
-        content = final_payload.get("content") or {}
-        synthesized = {}
-        if isinstance(content, dict):
-            for field in ("file_url", "image_url", "url"):
-                if content.get(field):
-                    synthesized[field] = content[field]
-            if content.get("b64_json"):
-                synthesized["b64_json"] = content["b64_json"]
-        saved = save_outputs(synthesized, args.out_dir, args.filename_prefix, args.timeout)
+        payload = result["payload"]
+        saved = save_outputs(payload, args.out_dir, args.filename_prefix, args.timeout)
         print_json(
             {
                 "ok": True,
                 "api_key_env": env_name,
                 "mode": mode,
-                "task_id": task_id,
-                "response": final_payload,
+                "response": payload,
                 "saved": saved,
             }
         )
         if not saved:
-            print("[warning] Agent Plan task succeeded but no downloadable image field was detected.", file=sys.stderr)
+            print("[warning] No image URL or b64_json output was detected.", file=sys.stderr)
         return 0
 
     if config_url and args.endpoint == DEFAULT_ENDPOINT and args.base_url == DEFAULT_BASE_URL:

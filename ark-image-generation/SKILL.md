@@ -12,15 +12,18 @@ Use the bundled Python helper instead of hand-writing Ark API calls.
 - Prefer `~/.codex/apis.json` by default when it contains Ark credentials or model settings.
 - Use `ARK_API_KEY` or `AGENT_API_KEY` only as fallback.
 - Never print API keys.
-- If `~/.codex/apis.json` contains `ARK_url` that points to `.../api/plan/v3`, treat that as an Agent Plan route, not as direct proof that the key can call Seedream `images/generations`.
-- If `~/.codex/apis.json` only has `ARK_url` plus `ARK_API_KEY`, first probe which mode it supports instead of assuming direct image generation.
+- If `~/.codex/apis.json` contains `ARK_url` that points to `.../api/plan/v3`, treat that as an Agent Plan image base URL.
+- For image generation on that base URL, use the same `images/generations` shape as the SDK example, not `contents/generations/tasks`.
+- If `~/.codex/apis.json` only has `ARK_url` plus `ARK_API_KEY`, first probe reachability, then send image requests to `<ARK_url>/images/generations`.
 
 ## Standard workflow
 
 1. confirm text-to-image, not video
 2. load credentials from `~/.codex/apis.json`
 3. run a capability probe when the route looks like Agent Plan
-4. choose direct image mode or Agent Plan task mode
+4. choose the correct image endpoint:
+   - direct image key: `/api/v3/images/generations`
+   - Agent Plan image key: `/api/plan/v3/images/generations`
 5. generate into the requested output folder
 6. save URL outputs immediately
 7. inspect JSON errors before changing model or endpoint
@@ -31,19 +34,22 @@ Use the bundled Python helper instead of hand-writing Ark API calls.
 - A plan key can be real and usable even if `/api/v3/images/generations` returns `401`.
 - For this workspace, treat these outcomes separately:
   - `GET /api/plan/v3/contents/generations/tasks` returns `200`:
-    the key works for Agent Plan
-  - `POST /api/plan/v3/contents/generations/tasks` with a guessed Seedream model returns `UnsupportedModel`:
-    the key still works, but the image model id is wrong or not enabled for this package
+    the key is a live Agent Plan key
+  - `POST /api/plan/v3/images/generations` returns a parameter error such as invalid size:
+    the route is correct and the key is accepted; fix the request body
+  - `POST /api/plan/v3/images/generations` returns `UnsupportedModel`:
+    the route is correct, but the model id is not enabled for this account or package
   - `/api/v3/images/generations` returns `401`:
-    do not call the key invalid; it only means direct image mode is not authorized
+    do not call the key invalid; it only means the direct image endpoint is not authorized
 
 ## Agent Plan rule
 
-- Do not assume a direct Seedream model name will also work in Agent Plan.
+- Do not assume every Seedream model is enabled on every Agent Plan package.
 - If the detected route is Agent Plan, prefer:
-  - `python scripts/ark_image.py probe --config "$env:USERPROFILE\\.codex\\apis.json"`
-  - then `python scripts/ark_image.py generate --config ... --plan-model <actual_plan_image_model>`
-- If no confirmed plan image model is available yet, fail clearly and fall back to local rendering. Do not pretend Ark generation succeeded.
+  - `python scripts/ark_image.py --config "$env:USERPROFILE\\.codex\\apis.json" probe`
+  - then `python scripts/ark_image.py --config ... generate --model <agent-plan-image-model> --size 2K`
+- Use the SDK-style request body on `/api/plan/v3/images/generations`, including fields such as `model`, `prompt`, `size`, `output_format`, `response_format`, and `watermark`.
+- If no confirmed plan image model is available yet, fail clearly. Do not pretend Ark generation succeeded.
 
 ## Social-media batch rules
 
@@ -72,14 +78,15 @@ Use the bundled Python helper instead of hand-writing Ark API calls.
 
 ## Troubleshooting rule for this workspace
 
-- If the key in `~/.codex/apis.json` returns `401` on the standard image endpoint but succeeds on `.../api/plan/v3` with a model-compatibility error, conclude that:
+- If the key in `~/.codex/apis.json` returns `401` on the standard image endpoint but succeeds on `.../api/plan/v3/images/generations` with a model-compatibility or parameter error, conclude that:
   - the config was read successfully
   - the key is real
   - the Agent Plan route is reachable
-  - but the current image model id is not the right Agent Plan-compatible model for this account or package
+  - and the remaining problem is request shape or model availability
 - In that case, do not pretend image generation succeeded.
-- Fall back to local rendering or ask for one of these:
+- Ask for one of these if needed:
   - a confirmed Agent Plan image model id
+  - the required minimum image size for that model if the API rejects smaller sizes
   - a Seedream-capable direct image key
   - a deployed direct image endpoint id
 
@@ -94,5 +101,5 @@ python scripts/ark_image.py --config "$env:USERPROFILE\\.codex\\apis.json" gener
 ```
 
 ```powershell
-python scripts/ark_image.py --config "$env:USERPROFILE\\.codex\\apis.json" generate --plan-model "<actual-plan-image-model>" --prompt "A creator desk with exaggerated contrast and one glowing workflow path" --size 1536x1024 --out-dir output
+python scripts/ark_image.py --config "$env:USERPROFILE\\.codex\\apis.json" generate --model "doubao-seedream-5.0-lite" --prompt "A creator desk with exaggerated contrast and one glowing workflow path" --size 2K --output-format png --out-dir output
 ```
