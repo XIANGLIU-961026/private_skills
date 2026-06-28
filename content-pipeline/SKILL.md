@@ -18,7 +18,7 @@ Run the full content pipeline as a staged production workflow. Produce platform-
 5. Repurpose into Xiaohongshu. Do not copy the WeChat article directly; rewrite into hooks, short paragraphs, title options, tags, and card/cover copy.
 6. Plan or generate visuals. Define image roles before generation: WeChat cover, WeChat in-article figures, XHS cover, XHS carousel cards, and any screenshots or product photos.
 7. Run quality gates before publishing: factual check, platform fit, title strength, CTA clarity, image-text consistency, legal/compliance risk, and final user confirmation if publication is requested.
-8. Stage drafts. Use `social-push` / `agent-browser` for browser-based draft creation. For WeChat official API or MCP publishing, use it only after credentials, app permissions, and draft target are confirmed.
+8. Stage drafts. Use `wechat-push-skill` / `agent-browser` for browser-based draft creation. For WeChat official API or MCP publishing, use it only after credentials, app permissions, and draft target are confirmed.
 
 ## Tool Routing
 
