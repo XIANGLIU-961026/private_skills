@@ -72,7 +72,42 @@ If `正文结构与配图映射.md` is missing, do not guess image placement.
 - Cover must follow the local cover path from the package.
 - WeChat main cover should be treated as a horizontal card asset, not a generic poster.
 - Before replacing the cover, prefer verifying the local file is the intended `2.35:1` main cover asset.
+- On the old draft editor, do not rely on `window.__coverImageInfo__` alone as the final success signal.
+- If the image picker already marks the first uploaded cover item as `selected`, do not click it again. Clicking a selected item can clear the selection and disable `下一步`.
+- In the image picker, prefer the inner thumbnail node `.weui-desktop-img-picker__img-thumb` rather than clicking the outer item wrapper.
+- The practical cover verification order is:
+  1. saved request payload contains `fileid`, `cdn_url`, `cdn_235_1_url`, and `crop_list`
+  2. editor preview area `.js_cover_preview_new` has a non-empty `background-image`
+  3. draft-list card cover thumbnail is visibly rendered in the draft box list
+- If the old draft editor shows a valid cover preview and the save request includes the cover fields above, treat the cover as staged successfully even if `window.__coverImageInfo__` is null or does not keep `check=true`.
 - If the cover cannot be replaced safely, stop and report that cover replacement is still pending.
+
+## Old Draft Editor Rules
+
+- New article page and old draft edit page do not behave the same way for cover state.
+- On old draft edit pages:
+  - the visible preview can be correct while `window.__coverImageInfo__` stays null
+  - successful save can still submit correct cover data through multipart form fields
+  - final validation must include the draft-list card cover, not just editor-side globals
+- When patching an existing draft:
+  - prefer preserving body content and only modifying the cover
+  - save first-class evidence from the request payload when debugging cover failures
+  - avoid double-clicking or re-clicking the already selected cover item
+
+## Audit rules
+
+- Do not mark a WeChat draft as good only because the editor page stayed open.
+- Audit title, body image count, and cover separately.
+- For body images, count only real `img.rich_pages.wxw-img.js_insertlocalimg` nodes. Ignore `ProseMirror-separator`.
+- For cover audits on old draft pages, use this decision rule:
+  - `pass` if the draft-list card shows the intended cover and the save payload includes `cdn_235_1_url` plus `crop_list`
+  - `warn` if the editor preview shows the cover but the draft-list card was not checked
+  - `fail` if the editor preview is empty or the save payload lacks the cover fields
+- When debugging a failing cover flow, capture:
+  - picker selected state
+  - whether `下一步` is disabled
+  - whether the edit-cover dialog appears
+  - save request fields `fileid`, `cdn_url`, `cdn_235_1_url`, `cdn_1_1_url`, `crop_list`
 
 ## Image placement rules
 
@@ -96,3 +131,4 @@ The draft update is considered successful only when all of these are true:
 5. mapped body images are near their intended explanation blocks
 6. the flow reached the save-draft step
 7. the cover visible in WeChat preview is the horizontal main cover rather than a cropped vertical poster
+8. for old draft pages, either the draft-list card thumbnail is visible or the save payload proves `cdn_235_1_url` and `crop_list` were submitted successfully

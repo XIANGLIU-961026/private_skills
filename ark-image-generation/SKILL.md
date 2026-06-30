@@ -5,101 +5,149 @@ description: Use when Codex needs to generate images with Volcengine Ark Seedrea
 
 # Ark Image Generation
 
-Use the bundled Python helper instead of hand-writing Ark API calls.
+统一使用本 skill 自带的 Python helper，不要手写 Ark HTTP 调用。
 
-## Credentials
+## 凭据读取顺序
 
-- Prefer `~/.codex/apis.json` by default when it contains Ark credentials or model settings.
-- Use `ARK_API_KEY` or `AGENT_API_KEY` only as fallback.
-- Never print API keys.
-- If `~/.codex/apis.json` contains `ARK_url` that points to `.../api/plan/v3`, treat that as an Agent Plan image base URL.
-- For image generation on that base URL, use the same `images/generations` shape as the SDK example, not `contents/generations/tasks`.
-- If `~/.codex/apis.json` only has `ARK_url` plus `ARK_API_KEY`, first probe reachability, then send image requests to `<ARK_url>/images/generations`.
+从现在开始，默认读取顺序固定为：
 
-## Standard workflow
+1. 全局环境变量
+2. `.....\.codex\apis.json` 读到你自己用户名/.codex/apis.json下
+3. 命令行显式参数
+4. 脚本内建默认值
 
-1. confirm text-to-image, not video
-2. load credentials from `~/.codex/apis.json`
-3. run a capability probe when the route looks like Agent Plan
-4. choose the correct image endpoint:
-   - direct image key: `/api/v3/images/generations`
-   - Agent Plan image key: `/api/plan/v3/images/generations`
-5. generate into the requested output folder
-6. save URL outputs immediately
-7. inspect JSON errors before changing model or endpoint
+也就是说：
 
-## Capability detection
+- API Key 优先读 `ARK_API_KEY`
+- 如果没有，再读 `AGENT_API_KEY`
+- 只有环境变量都没有时，才回退到 `.codex/apis.json`
 
-- `ARK_url = .../api/plan/v3` means the key is very likely a plan key.
-- A plan key can be real and usable even if `/api/v3/images/generations` returns `401`.
-- For this workspace, treat these outcomes separately:
-  - `GET /api/plan/v3/contents/generations/tasks` returns `200`:
-    the key is a live Agent Plan key
-  - `POST /api/plan/v3/images/generations` returns a parameter error such as invalid size:
-    the route is correct and the key is accepted; fix the request body
-  - `POST /api/plan/v3/images/generations` returns `UnsupportedModel`:
-    the route is correct, but the model id is not enabled for this account or package
-  - `/api/v3/images/generations` returns `401`:
-    do not call the key invalid; it only means the direct image endpoint is not authorized
+Base URL 也是同样原则：
 
-## Agent Plan rule
+- 优先读 `ARK_URL`
+- 其次读 `ARK_BASE_URL`
+- 再读 `.codex/apis.json` 里的 `ARK_url` / `base_url`
+- 最后才回退脚本默认值
 
-- Do not assume every Seedream model is enabled on every Agent Plan package.
-- If the detected route is Agent Plan, prefer:
-  - `python scripts/ark_image.py --config "$env:USERPROFILE\\.codex\\apis.json" probe`
-  - then `python scripts/ark_image.py --config ... generate --model <agent-plan-image-model> --size 2K`
-- Use the SDK-style request body on `/api/plan/v3/images/generations`, including fields such as `model`, `prompt`, `size`, `output_format`, `response_format`, and `watermark`.
-- If no confirmed plan image model is available yet, fail clearly. Do not pretend Ark generation succeeded.
+## 当前这台机器的标准配置
 
-## Social-media batch rules
+- Base URL：`https://ark.cn-beijing.volces.com/api/plan/v3`
+- 默认图片模型：`doubao-seedream-5.0-lite`
+- 默认尺寸：`2K`
+- 请求路由：`/images/generations`
 
-- Do not reuse one visual style across every article in a batch.
-- Rotate visual families such as editorial, blueprint, newsroom, mint-grid, studio-pop, or slate-pro.
-- When generating WeChat covers, prefer dramatic no-text backgrounds and add final hook text locally.
+注意：
 
-## WeChat cover standard
+- 这是 Agent Plan 路由，不是普通 `/api/v3`
+- 对这个路由发图时，必须用 SDK 示例同结构的 `images/generations`
+- 不要误走 `contents/generations/tasks` 来发图片
 
-- The cover image is not the article title turned into a card.
-- First derive the click reason.
-- Then compress it into a short hook for local overlay.
-- The Ark prompt should focus on:
-  - one strong subject
-  - exaggerated contrast
-  - curiosity
-  - clear thumbnail readability
-  - no text
-  - no watermark
+## `.codex/apis.json` 推荐结构
 
-### Forbidden prompt direction
+```json
+{
+  "ARK_url": "https://ark.cn-beijing.volces.com/api/plan/v3",
+  "ARK_API_KEY": "<SECRET>",
+  "AGENT_API_KEY": "<SECRET>",
+  "seedream_model": "doubao-seedream-5.0-lite"
+}
+```
 
-- minimal beige editorial card
-- too much empty space with no focal object
-- prompt that mainly describes “clean information layout”
+真实 key 不要打印，不要回显，不要写进普通日志。
 
-## Troubleshooting rule for this workspace
+## 标准工作流
 
-- If the key in `~/.codex/apis.json` returns `401` on the standard image endpoint but succeeds on `.../api/plan/v3/images/generations` with a model-compatibility or parameter error, conclude that:
-  - the config was read successfully
-  - the key is real
-  - the Agent Plan route is reachable
-  - and the remaining problem is request shape or model availability
-- In that case, do not pretend image generation succeeded.
-- Ask for one of these if needed:
-  - a confirmed Agent Plan image model id
-  - the required minimum image size for that model if the API rejects smaller sizes
-  - a Seedream-capable direct image key
-  - a deployed direct image endpoint id
+1. 确认任务是文生图，不是视频
+2. 先按“环境变量优先，配置兜底”加载凭据
+3. 如果 Base URL 是 Agent Plan，先跑 `probe`
+4. 确认 `mode = agent-plan`
+5. 用 `/api/plan/v3/images/generations` 发图
+6. 立刻把返回图片落到本地输出目录
+7. 如果失败，先看 JSON 错误，不要随便改模型和路由
 
-## Command examples
+## Agent Plan 判断规则
+
+只要 Base URL 包含 `/api/plan/v3`，就按 Agent Plan 处理。
+
+这时要记住：
+
+- `/api/v3/images/generations` 返回 `401`，不代表 key 假
+- 只要 `/api/plan/v3/images/generations` 能返回参数错误或模型错误，就说明路由和 key 方向是对的
+- 真正要排查的是模型权限、请求体、尺寸、响应格式
+
+## 这台机器的额外硬规则
+
+如果环境变量里的 `ARK_API_KEY` / `AGENT_API_KEY` 与 `~/.codex/apis.json` 不一致，优先以 `~/.codex/apis.json` 中的已验证可用值为准做冒烟测试。
+
+原因：
+
+- 这台机器上出现过“环境变量脏值覆盖 `.codex/apis.json`”导致 `401 API key format is incorrect`
+- 这种情况不是 prompt 错，不是模型错，而是当前进程读到了错误的旧凭据
+
+修复原则：
+
+1. 先 `probe`
+2. 如果 `probe` 命中 `AuthenticationError` 且提示 key format incorrect
+3. 立即怀疑环境变量覆盖
+4. 用 `.codex/apis.json` 中的 `ARK_API_KEY` / `AGENT_API_KEY` / `ARK_url` 临时覆盖当前会话，再重试
+
+不要在这种错误上来回怀疑模型 ID。
+
+## 默认命令
+
+先冒烟：
+
+```powershell
+python scripts/ark_image.py probe
+```
+
+如果你想显式指定配置：
 
 ```powershell
 python scripts/ark_image.py --config "$env:USERPROFILE\\.codex\\apis.json" probe
 ```
 
-```powershell
-python scripts/ark_image.py --config "$env:USERPROFILE\\.codex\\apis.json" generate --prompt "A dramatic Chinese social-media cover background, no text" --out-dir output
-```
+标准发图：
 
 ```powershell
-python scripts/ark_image.py --config "$env:USERPROFILE\\.codex\\apis.json" generate --model "doubao-seedream-5.0-lite" --prompt "A creator desk with exaggerated contrast and one glowing workflow path" --size 2K --output-format png --out-dir output
+python scripts/ark_image.py generate --model "doubao-seedream-5.0-lite" --prompt "一个强对比、高可读性的公众号封面底图，不要文字" --size 2K --output-format png --out-dir output
 ```
+
+## 冒烟测试要求
+
+每次改完这个 skill，至少做一轮：
+
+1. `probe`
+2. 一次真实 `generate`
+3. 检查本地是否真的落了图片文件
+
+只有三步都通过，才算这个 skill 当前可用。
+
+## 微信封面规则
+
+生成公众号封面时：
+
+- 先提炼点击理由
+- 再压成短 hook
+- 模型 prompt 只负责强视觉底图
+- 中文主标题必须本地叠加
+- 不要直接让模型画中文标题
+
+## 禁止项
+
+- 不要把 beige editorial card 当默认公众号封面
+- 不要把信息卡 prompt 当封面 prompt
+- 不要在没有验证路由的情况下乱换模型
+- 不要在 key 或路由失败时假装已经生成成功
+- 不要泄露任何 key
+
+## 这次修正规则
+
+后续只要是本机 Ark 图片任务，默认就按下面这个顺序处理：
+
+1. 先读全局环境变量
+2. 再读 `.codex/apis.json`
+3. 再按 Agent Plan 路由判断
+4. 默认模型优先尝试 `doubao-seedream-5.0-lite`
+
+不要再反过来先依赖 `.codex/apis.json`。

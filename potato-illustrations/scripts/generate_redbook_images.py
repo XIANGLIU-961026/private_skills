@@ -188,14 +188,14 @@ def normalize_base(raw_image: Path, target: Path) -> None:
 
 
 def overlay_text(base_image: Path, target: Path, title: str, page: str, subtitle: str = "") -> None:
-    img = Image.open(base_image).convert("RGBA")
+    with Image.open(base_image) as src:
+        img = src.convert("RGBA")
     overlay = Image.new("RGBA", img.size, (255, 255, 255, 0))
     draw = ImageDraw.Draw(overlay)
-    draw.rounded_rectangle((44, 44, CARD_W - 44, CARD_H - 44), radius=28, outline="#111111", width=5)
 
     if page == "封面":
         fnt, lines = fit_font(draw, title, CARD_W - 2 * MARGIN - 70, 2, 124, 78)
-        title_block_h = len(lines) * (fnt.size + 12) + (70 if subtitle else 28)
+        title_block_h = len(lines) * (fnt.size + 12) + (116 if subtitle else 28)
         draw.rounded_rectangle((MARGIN, 78, CARD_W - MARGIN, 78 + title_block_h), radius=26, fill=(255, 255, 255, 235))
         y = 108
         for line in lines:
@@ -203,9 +203,9 @@ def overlay_text(base_image: Path, target: Path, title: str, page: str, subtitle
             draw.text(((CARD_W - w) / 2, y), line, font=fnt, fill="#111111", stroke_width=3, stroke_fill="#FFFFFF")
             y += fnt.size + 12
         if subtitle:
-            sub = font(38, bold=False)
+            sub = font(48, bold=False)
             sub_lines = wrap_text(draw, subtitle, sub, CARD_W - 2 * MARGIN - 120)[:2]
-            y += 2
+            y += 28
             for line in sub_lines:
                 w = text_width(draw, line, sub)
                 draw.text(((CARD_W - w) / 2, y), line, font=sub, fill="#333333", stroke_width=2, stroke_fill="#FFFFFF")
@@ -222,7 +222,22 @@ def overlay_text(base_image: Path, target: Path, title: str, page: str, subtitle
 
     img = Image.alpha_composite(img, overlay).convert("RGB")
     target.parent.mkdir(parents=True, exist_ok=True)
-    img.save(target, quality=95)
+    if base_image.resolve() == target.resolve():
+        tmp = target.with_name(f"{target.stem}.__tmp__.png")
+        img.save(tmp, quality=95)
+        for attempt in range(5):
+            try:
+                if target.exists():
+                    target.chmod(0o666)
+                    target.unlink()
+                tmp.rename(target)
+                break
+            except PermissionError:
+                if attempt == 4:
+                    raise
+                time.sleep(0.25)
+    else:
+        img.save(target, quality=95)
 
 
 def update_report(pack: Path, status: str, detail: str) -> None:

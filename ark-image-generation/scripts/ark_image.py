@@ -35,7 +35,7 @@ def build_parser():
     parser = argparse.ArgumentParser(
         description="Generate images with Volcengine Ark Seedream or Agent Plan."
     )
-    parser.add_argument("--base-url", default=DEFAULT_BASE_URL, help="Ark API base URL.")
+    parser.add_argument("--base-url", default=None, help="Ark API base URL. Defaults to ARK_URL, then config, then built-in default.")
     parser.add_argument(
         "--endpoint",
         default=DEFAULT_ENDPOINT,
@@ -49,7 +49,7 @@ def build_parser():
     parser.add_argument(
         "--config",
         default=DEFAULT_CONFIG,
-        help="Optional JSON config file. Defaults to ~/.codex/apis.json when it exists.",
+        help="Optional JSON config file. Defaults to ~/.codex/apis.json when it exists. Used as fallback after environment variables.",
     )
 
     subparsers = parser.add_subparsers(dest="command")
@@ -98,7 +98,7 @@ def load_config(path):
     if not config_path.exists():
         return None
     try:
-        return json.loads(config_path.read_text(encoding="utf-8"))
+        return json.loads(config_path.read_text(encoding="utf-8-sig"))
     except json.JSONDecodeError as exc:
         raise SystemExit(f"Config file is not valid JSON: {config_path}: {exc}") from exc
 
@@ -147,14 +147,6 @@ def resolve_api_key(api_key_env):
 
 
 def resolve_api_key_with_config(api_key_env, config):
-    if config is not None and api_key_env is None:
-        key = find_config_value(
-            config,
-            names=["key", "api_key", "ark_api_key", "agent_api_key", "token"],
-            contains=["api_key", "ark_key", "agent_key", "token"],
-        )
-        if key:
-            return "config", key
     try:
         return resolve_api_key(api_key_env)
     except SystemExit:
@@ -168,12 +160,60 @@ def resolve_api_key_with_config(api_key_env, config):
         raise
 
 
+def extract_error_message(payload):
+    if not isinstance(payload, dict):
+        return ""
+    err = payload.get("error")
+    if isinstance(err, dict):
+        inner = err.get("error")
+        if isinstance(inner, dict):
+            message = inner.get("message")
+            if isinstance(message, str):
+                return message
+        message = err.get("message")
+        if isinstance(message, str):
+            return message
+    message = payload.get("message")
+    return message if isinstance(message, str) else ""
+
+
+def config_only_api_key(config):
+    return find_config_value(
+        config,
+        names=["key", "api_key", "ark_api_key", "agent_api_key", "token"],
+        contains=["api_key", "ark_key", "agent_key", "token"],
+    )
+
+
+def maybe_retry_with_config_key(result, env_name, api_key, config, method, url, body, timeout):
+    message = extract_error_message(result.get("payload"))
+    config_key = config_only_api_key(config)
+    if not result.get("ok") and result.get("status") == 401 and "key format is incorrect" in message.lower():
+        if config_key and config_key != api_key:
+            retry = request_json(method, url, config_key, body, timeout)
+            if retry.get("ok"):
+                return retry, "config-fallback"
+    return result, env_name
+
+
 def resolve_base_url_from_config(config):
     return find_config_value(
         config,
         names=["ark_url", "ark-url", "base_url", "base-url"],
         contains=["/api/plan/v3", "/api/v3"],
     )
+
+
+def resolve_base_url(args_base_url, config):
+    env_url = os.environ.get("ARK_URL") or os.environ.get("ARK_BASE_URL")
+    if env_url:
+        return "env", env_url
+    config_url = resolve_base_url_from_config(config)
+    if config_url:
+        return "config", config_url
+    if args_base_url:
+        return "arg", args_base_url
+    return "default", DEFAULT_BASE_URL
 
 
 def detect_mode(base_url):
@@ -328,8 +368,7 @@ def normalize_plan_size(size):
 
 def run_probe(args):
     config = load_config(args.config)
-    configured_base_url = resolve_base_url_from_config(config)
-    base_url = configured_base_url or args.base_url
+    _, base_url = resolve_base_url(args.base_url, config)
     mode = detect_mode(base_url)
     env_name, api_key = resolve_api_key_with_config(args.api_key_env, config)
 
@@ -345,6 +384,9 @@ def run_probe(args):
     if mode == "agent-plan":
         plan_url = build_url(base_url, "/contents/generations/tasks?page_num=1&page_size=1")
         plan_result = request_json("GET", plan_url, api_key, None, args.timeout)
+        plan_result, env_name = maybe_retry_with_config_key(
+            plan_result, env_name, api_key, config, "GET", plan_url, None, args.timeout
+        )
         result["plan_tasks"] = {
             "ok": plan_result["ok"],
             "status": plan_result["status"],
@@ -363,6 +405,9 @@ def run_probe(args):
             "response_format": "url",
         }
         direct_result = request_json("POST", direct_url, api_key, body, args.timeout)
+        direct_result, env_name = maybe_retry_with_config_key(
+            direct_result, env_name, api_key, config, "POST", direct_url, body, args.timeout
+        )
         result["direct_image"] = {
             "ok": direct_result["ok"],
             "status": direct_result["status"],
@@ -376,7 +421,7 @@ def run_probe(args):
 
 def handle_generate(args):
     config = load_config(args.config)
-    configured_base_url = resolve_base_url_from_config(config)
+    _, resolved_base_url = resolve_base_url(args.base_url, config)
     config_url = find_config_value(
         config,
         names=["seedream-url", "seedream_url", "url"],
@@ -387,8 +432,7 @@ def handle_generate(args):
         names=["seedream-model", "seedream_model", "model", "endpoint_id"],
         contains=["seedream"],
     )
-    if configured_base_url and args.base_url == DEFAULT_BASE_URL:
-        args.base_url = configured_base_url
+    args.base_url = resolved_base_url
     mode = detect_mode(args.base_url)
 
     if config_model and args.model == DEFAULT_MODEL:
@@ -432,6 +476,9 @@ def handle_generate(args):
             return 0
 
         result = request_json("POST", url, api_key, body, args.timeout)
+        result, env_name = maybe_retry_with_config_key(
+            result, env_name, api_key, config, "POST", url, body, args.timeout
+        )
         if not result["ok"]:
             print_json({"ok": False, "status": result["status"], "error": result["payload"]})
             return 1
@@ -474,6 +521,9 @@ def handle_generate(args):
         return 0
 
     result = request_json("POST", url, api_key, body, args.timeout)
+    result, env_name = maybe_retry_with_config_key(
+        result, env_name, api_key, config, "POST", url, body, args.timeout
+    )
     if not result["ok"]:
         print_json({"ok": False, "status": result["status"], "error": result["payload"]})
         if "/api/plan/v3/" in url and "seedream" in args.model.lower():

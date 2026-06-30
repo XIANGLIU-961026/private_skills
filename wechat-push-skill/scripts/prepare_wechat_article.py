@@ -37,6 +37,23 @@ def read_metadata(folder: Path):
         return {}
 
 
+def extract_title_from_publish_markdown(folder: Path):
+    publish_path = folder / "发布稿.md"
+    if not publish_path.exists():
+        return None
+    try:
+        text = read_text(publish_path).replace("\r\n", "\n")
+    except Exception:
+        return None
+    lines = [line.strip().lstrip("\ufeff") for line in text.split("\n")]
+    for index, line in enumerate(lines):
+        if line == "# 标题":
+            for candidate in lines[index + 1 :]:
+                if candidate and not candidate.startswith("#"):
+                    return candidate
+    return None
+
+
 def choose_cover(folder: Path, images: dict, metadata: dict):
     cover_path = metadata.get("cover_path")
     if isinstance(cover_path, str) and cover_path.strip():
@@ -95,9 +112,13 @@ def build_payload(folder: Path):
     if not lines:
         raise SystemExit("empty article body")
 
-    title = lines[0].strip().lstrip("\\ufeff")
-    images = find_images(folder / "images")
     metadata = read_metadata(folder)
+    title = (
+        (metadata.get("title") if isinstance(metadata.get("title"), str) else None)
+        or extract_title_from_publish_markdown(folder)
+        or lines[0].strip().lstrip("\ufeff")
+    )
+    images = find_images(folder / "images")
     cover = choose_cover(folder, images, metadata)
 
     blocks = []
